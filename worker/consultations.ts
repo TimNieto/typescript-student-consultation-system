@@ -1,4 +1,4 @@
-﻿import { buildSearchText } from '../shared/search.js'
+import { buildSearchText } from '../shared/search.js'
 import { validateConsultation } from '../shared/validation.js'
 type ConsultationRow = {
   id: number
@@ -47,7 +47,7 @@ export async function handleConsultations(
              updated_at AS updatedAt,
              version
       FROM consultations
-      WHERE student_id = ?
+      WHERE student_id = ? AND deleted_at IS NULL
       ORDER BY created_at DESC, id DESC
     `).bind(studentId).all<ConsultationRow>()
 
@@ -91,8 +91,13 @@ export async function handleConsultations(
 
   if (removing) {
     const result = await env.DB.prepare(`
-      DELETE FROM consultations
+      UPDATE consultations
+      SET deleted_at = unixepoch(),
+          deleted_by = 'Student',
+          version = version + 1,
+          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE id = ? AND student_id = ?
+        AND deleted_at IS NULL
         AND version = ?
         AND status IN ('Pending', 'Approved', 'Rejected')
     `).bind(id, studentId, version).run()
@@ -174,7 +179,7 @@ export async function handleConsultations(
         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
         version = version + 1
     WHERE id = ? AND student_id = ?
-      AND status = 'Pending' AND version = ?
+      AND status = 'Pending' AND version = ? AND deleted_at IS NULL
   `).bind(
     degreeProgram,
     yearLevel,

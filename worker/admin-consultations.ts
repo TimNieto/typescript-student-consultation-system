@@ -1,3 +1,4 @@
+import { RETENTION_SECONDS } from './recycle-bin.js'
 import { normalizeSearch } from '../shared/search.js'
 import { YEAR_LEVELS, CONSULTATION_PURPOSES } from '../shared/validation.js'
 const STATUSES = ['Pending', 'Approved', 'Rejected', 'Completed']
@@ -22,6 +23,8 @@ type ConsultationRow = {
   createdAt: string
   updatedAt: string
   version: number
+  deletedAt: number | null
+  deletedBy: 'Student' | 'Professor' | null
 }
 
 export async function handleAdminConsultations(
@@ -29,12 +32,18 @@ export async function handleAdminConsultations(
   env: Env
 ): Promise<Response> {
   const url = new URL(request.url)
+  const trash = url.searchParams.get('trash') === '1'
+
+  const visibility = trash
+    ? `c.deleted_at > unixepoch() - ${RETENTION_SECONDS}`
+    : 'c.deleted_at IS NULL'
 
   if (url.pathname === '/api/admin/requests/options' &&
       request.method === 'GET') {
     const { results } = await env.DB.prepare(`
       SELECT DISTINCT degree_program AS degreeProgram
-      FROM consultations
+      FROM consultations c
+      WHERE ${visibility}
       ORDER BY degree_program COLLATE NOCASE
     `).all<{ degreeProgram: string }>()
 
@@ -92,7 +101,7 @@ export async function handleAdminConsultations(
       return json({ error: 'Invalid submission date range.' }, 400)
     }
 
-    const conditions: string[] = []
+    const conditions: string[] = [visibility]
     const values: (string | number)[] = []
 
     function add(condition: string, value: string) {
@@ -139,11 +148,15 @@ export async function handleAdminConsultations(
              c.purpose, c.concerns, c.status,
              c.created_at AS createdAt,
              c.updated_at AS updatedAt,
-             c.version
+             c.version,
+             c.deleted_at AS deletedAt,
+             c.deleted_by AS deletedBy
       FROM consultations c
       JOIN students s ON s.id = c.student_id
       ${where}
-      ORDER BY c.created_at DESC, c.id DESC
+      ORDER BY ${trash
+        ? 'c.deleted_at DESC, c.id DESC'
+        : 'c.created_at DESC, c.id DESC'}
       LIMIT ? OFFSET ?
     `).bind(
       ...values, PAGE_SIZE + 1, offset
@@ -177,10 +190,12 @@ export async function handleAdminConsultations(
              c.purpose, c.concerns, c.status,
              c.created_at AS createdAt,
              c.updated_at AS updatedAt,
-             c.version
+             c.version,
+             c.deleted_at AS deletedAt,
+             c.deleted_by AS deletedBy
       FROM consultations c
       JOIN students s ON s.id = c.student_id
-      WHERE c.id = ?
+      WHERE c.id = ? AND ${visibility}
     `).bind(id).first<ConsultationRow>()
 
     if (!row) {
@@ -238,6 +253,7 @@ export async function handleAdminConsultations(
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
           version = version + 1
       WHERE id = ?
+        AND deleted_at IS NULL
         AND status IN (${previousStatuses.map(() => '?').join(', ')})
         AND version = ?
     `).bind(status, id, ...previousStatuses, version).run()
@@ -245,6 +261,60 @@ export async function handleAdminConsultations(
     if (result.meta.changes !== 1) {
       return json({
         error: 'Request changed or is no longer available. Please refresh.'
+      }, 409)
+    }
+
+    return json({ success: true })
+  }
+
+
+  const trashMatch = /^\/api\/admin\/requests\/([1-9][0-9]*)\/(trash|restore)$/
+    .exec(url.pathname)
+
+  if (trashMatch && request.method === 'PATCH') {
+    const id = Number(trashMatch[1])
+    const restoring = trashMatch[2] === 'restore'
+
+    const body = await request.json().catch(() => null) as {
+      version?: unknown
+      confirmStudentRemoval?: unknown
+    } | null
+
+    const version = body?.version
+
+    if (!Number.isSafeInteger(id) ||
+        typeof version !== 'number' ||
+        !Number.isSafeInteger(version) || version < 1) {
+      return json({ error: 'Invalid request.' }, 400)
+    }
+
+    const result = restoring
+      ? await env.DB.prepare(`
+          UPDATE consultations
+          SET deleted_at = NULL,
+              deleted_by = NULL,
+              version = version + 1,
+              updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ? AND version = ?
+            AND deleted_at > unixepoch() - ?
+            AND (deleted_by = 'Professor' OR ? = 1)
+        `).bind(
+          id, version, RETENTION_SECONDS,
+          body?.confirmStudentRemoval === true ? 1 : 0
+        ).run()
+      : await env.DB.prepare(`
+          UPDATE consultations
+          SET deleted_at = unixepoch(),
+              deleted_by = 'Professor',
+              version = version + 1,
+              updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ? AND version = ?
+            AND deleted_at IS NULL
+        `).bind(id, version).run()
+
+    if (result.meta.changes !== 1) {
+      return json({
+        error: 'Request changed, expired, or requires restoration confirmation.'
       }, 409)
     }
 

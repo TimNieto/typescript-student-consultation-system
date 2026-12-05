@@ -692,3 +692,145 @@ button.selected-complete:hover:not(:disabled) {
   border-color: #275387;
   color: white;
 }
+
+
+/* STAGE10_TABLE_LAYOUT */
+
+.table-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.requests-table {
+  width: 100%;
+  min-width: 1120px;
+  table-layout: fixed;
+}
+
+.requests-table:has(th:nth-child(12)) {
+  min-width: 1320px;
+}
+
+.requests-table th,
+.requests-table td {
+  min-width: 0;
+  padding: .65rem .6rem;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.requests-table th {
+  vertical-align: middle;
+  overflow-wrap: normal;
+}
+
+/* Active consultation column proportions */
+
+.requests-table th:nth-child(1) { width: 8%; }
+.requests-table th:nth-child(2) { width: 8%; }
+.requests-table th:nth-child(3) { width: 13%; }
+.requests-table th:nth-child(4) { width: 9%; }
+.requests-table th:nth-child(5) { width: 6%; }
+.requests-table th:nth-child(6) { width: 11%; }
+.requests-table th:nth-child(7) { width: 13%; }
+.requests-table th:nth-child(8) { width: 15%; }
+.requests-table th:nth-child(9) { width: 8%; }
+.requests-table th:last-child { width: 9%; }
+
+/* Recycle Bin column proportions */
+
+.requests-table:has(th:nth-child(12)) th:nth-child(1) { width: 7%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(2) { width: 8%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(3) { width: 11%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(4) { width: 8%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(5) { width: 5%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(6) { width: 9%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(7) { width: 10%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(8) { width: 12%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(9) { width: 7%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(10) { width: 6%; }
+.requests-table:has(th:nth-child(12)) th:nth-child(11) { width: 9%; }
+.requests-table:has(th:nth-child(12)) th:last-child { width: 8%; }
+
+.requests-table .concern-preview {
+  min-width: 0;
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+
+.requests-table td:last-child {
+  width: auto;
+  min-width: 0;
+}
+
+.requests-table td:last-child button {
+  width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: .3rem;
+  margin: 0 0 4px;
+  font-size: .75rem;
+  white-space: nowrap;
+}
+
+.requests-table .status-actions {
+  gap: 0;
+  margin-top: 0;
+}
+
+.admin-dashboard .status-pill {
+  min-width: 0;
+  padding: .25rem .45rem;
+}
+
+.requests-table td .muted {
+  font-size: .75rem;
+  margin: .25rem 0 0;
+}
+
+/* Filter action alignment */
+
+.table-toolbar.filter-grid {
+  align-items: start;
+}
+
+.filter-actions {
+  display: grid;
+  gap: .5rem;
+  padding-top: 1.55rem;
+}
+
+.filter-actions button {
+  width: 100%;
+  margin: 0;
+}
+
+
+/* STAGE10_STABLE_INTERFACE */
+
+.app-shell,
+.app-shell *,
+.app-shell *::before,
+.app-shell *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+.admin-dashboard .filter-grid select:disabled {
+  opacity: 1;
+  color: #172b23;
+}
+
+.admin-dashboard .filter-actions button:disabled {
+  opacity: 1;
+}
+
+.admin-dashboard .pagination
+button[data-available="true"]:disabled {
+  opacity: 1;
+}

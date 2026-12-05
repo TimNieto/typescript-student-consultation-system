@@ -20,6 +20,12 @@ This project demonstrates full-stack web development, REST API design, session m
 - Frontend and backend input validation
 - Version-based concurrency protection
 - Responsive desktop and mobile interface
+- Recycle Bin with individual 30-day retention
+- Professor-only request restoration
+- Automatic expiration and scheduled permanent deletion
+- Removal source and retention tracking
+- Immediate actions without confirmation dialogs
+- Stable interface with silent background synchronization
 
 ## Technologies Used
 
@@ -30,6 +36,7 @@ This project demonstrates full-stack web development, REST API design, session m
 - Vite
 - Cloudflare Workers
 - Cloudflare D1
+- Cloudflare Cron Triggers
 - SQLite
 - Web Crypto API
 - Wrangler
@@ -45,13 +52,16 @@ typescript-student-consultation-system/
 |   |-- sample-output.png
 |   |-- sample-output2.png
 |   |-- sample-output3.png
-|   `-- sample-output4.png
+|   |-- sample-output4.png
+|   `-- sample-output5.png
 |-- migrations/
 |   |-- 0001_initial_schema.sql
 |   |-- 0002_sequential_consultation_ids.sql
-|   `-- 0003_consultation_search.sql
+|   |-- 0003_consultation_search.sql
+|   `-- 0004_consultation_recycle_bin.sql
 |-- scripts/
 |   |-- backfill-search.mjs
+|   |-- deploy-production.mjs
 |   `-- provision-admin.mjs
 |-- shared/
 |   |-- search.ts
@@ -73,6 +83,7 @@ typescript-student-consultation-system/
 |   |-- admin.ts
 |   |-- consultations.ts
 |   |-- index.ts
+|   |-- recycle-bin.ts
 |   `-- student.ts
 |-- .dev.vars.example
 |-- .gitignore
@@ -190,6 +201,10 @@ http://127.0.0.1:5173/
 
 ![Professor Dashboard](assets/sample-output4.png)
 
+### Recycle Bin
+
+![Recycle Bin](assets/sample-output5.png)
+
 ## Database Notes
 
 The application uses Cloudflare D1, a SQLite-based database.
@@ -201,9 +216,22 @@ The database contains four application tables:
 - administrators
 - admin_sessions
 
-Database migrations initialize the schema, introduce sequential consultation identifiers, and support normalized consultation search.
+Database migrations initialize the schema, introduce sequential consultation identifiers, support normalized consultation search, and implement soft deletion.
+
+The consultations table stores deletion timestamps and removal sources. Each deleted request has an independent 30-day retention period.
 
 Local database files, environment secrets, and generated build files are excluded from Git.
+
+## Recycle Bin
+
+- Professors can trash requests of any status.
+- Students can remove Pending, Approved and Rejected requests.
+- Students cannot remove Completed requests.
+- Only professors can restore requests.
+- Restored requests retain their original ID, status and submission date.
+- Expired requests cannot be restored.
+- Scheduled cleanup runs every 15 minutes.
+- Trashing a restored request starts a new retention period.
 
 ## Concepts Used
 
@@ -218,6 +246,8 @@ Local database files, environment secrets, and generated build files are exclude
 - Unicode-normalized database search
 - Automatic polling
 - Optimistic concurrency control
+- Soft deletion and data retention
+- Scheduled background processing
 - Responsive web design
 
 ## Testing

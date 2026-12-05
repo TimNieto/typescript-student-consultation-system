@@ -1,7 +1,12 @@
-﻿import { handleAdmin } from './admin.js'
+import { handleAdmin } from './admin.js'
 import { handleStudent } from './student.js'
+import { purgeExpiredRequests } from './recycle-bin.js'
 
 export default {
+  async scheduled(_controller, env) {
+    await purgeExpiredRequests(env)
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url)
 

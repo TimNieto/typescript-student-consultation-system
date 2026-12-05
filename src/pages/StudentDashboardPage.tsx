@@ -228,7 +228,7 @@ export default function StudentDashboardPage() {
   }
 
   async function remove(item: Consultation) {
-    if (busy || !window.confirm('Permanently remove this request?')) {
+    if (busy) {
       return
     }
 
@@ -245,7 +245,7 @@ export default function StudentDashboardPage() {
 
       if (editing?.id === item.id) resetForm()
 
-      setMessage('Request removed.')
+      setMessage('Request removed and retained for 30 days.')
       await refreshRequests()
     } catch (err) {
       await handleError(err)
@@ -351,7 +351,7 @@ export default function StudentDashboardPage() {
           >
             <option value="">Select consultation purpose</option>
             {CONSULTATION_PURPOSES.map(purpose => (
-              <option key={purpose} value={purpose}>{purpose}</option>
+              <option key={purpose} value={purpose}>{purpose.replace(/\b\w/g, c => c.toUpperCase())}</option>
             ))}
           </select>
         </label>
@@ -439,7 +439,7 @@ export default function StudentDashboardPage() {
 
       {requests.map(item => (
         <article className="request-card" key={item.id}>
-          <h3>{item.purpose}</h3>
+          <h3>{item.purpose.replace(/\b\w/g, c => c.toUpperCase())}</h3>
           <p className={'status-pill status-' + item.status.toLowerCase()}>
             {item.status}
           </p>

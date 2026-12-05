@@ -17,7 +17,7 @@ starting any development work.
 
 ## Development Environment
 
-- Project root: C:\Users\Tim\Desktop\student-consultation-system
+- Project root: Local project directory
 - Operating system: Windows
 - Terminal: PowerShell
 - Editor: Visual Studio Code
@@ -55,4 +55,14 @@ starting any development work.
 - Do not create external resources without approval.
 - Do not push to GitHub without approval.
 - Do not deploy without approval.
-- Do not begin Stage 6 until explicitly instructed.
+- Obtain approval before implementing new features or changing approved requirements.
+
+## Maintenance
+
+- Preserve separation between local and production databases.
+- Apply new migrations locally before authorized production updates.
+- Preserve Recycle Bin retention and restoration rules.
+- Keep display labels separate from stored database values.
+- Use npm.cmd run deploy for authorized production deployments.
+- Keep documentation and fictional sample screenshots synchronized.
+- Never publish actual student records, credentials or private backups.

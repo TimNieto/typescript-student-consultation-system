@@ -53,7 +53,7 @@ The system must be simple to use, maintain and hand over.
 - View submitted requests and their current statuses.
 - Edit Pending requests only.
 - Preserve the original request ID and submission timestamp during edits.
-- Remove Pending, Approved and Rejected requests after confirmation.
+- Move Pending, Approved and Rejected requests to the Recycle Bin without confirmation.
 - Prevent removal of Completed requests.
 - Log out of the current session.
 
@@ -71,11 +71,10 @@ The system must be simple to use, maintain and hand over.
 - Every new consultation request starts as Pending.
 - Pending requests may become Approved or Rejected.
 - Approved requests may become Completed.
-- Rejected and Completed are terminal statuses.
-- Status transitions cannot be reversed.
+- Status transitions follow the reversible professor action rules below.
 - Pending requests remain Pending indefinitely.
-- Removed requests are permanently deleted from the database.
-- Removed requests disappear from both dashboards.
+- Removed requests enter the Recycle Bin with individual 30-day retention.
+- Removed requests disappear from both active dashboards.
 - Approval permits the student to proceed to F1505.
 - No appointment scheduling or automated email notifications.
 
@@ -236,10 +235,10 @@ there is a compelling technical justification.
 
 ## Finalized Database Specification
 
-The approved database contains four application tables and 21 columns.
+The current database contains four application tables and 24 columns.
 
 - students: id, student_number, full_name
-- consultations: id, student_id, degree_program, year_level, purpose, concerns, status, created_at, updated_at, version
+- consultations: id, student_id, degree_program, year_level, purpose, concerns, status, created_at, updated_at, version, search_text, deleted_at, deleted_by
 - administrators: id, email, password_hash, login_attempts, login_window_expires_at
 - admin_sessions: token_hash, administrator_id, expires_at
 
@@ -306,7 +305,7 @@ These rules supersede previous irreversible status transition rules.
 - Clicking the selected action returns the request to Pending.
 - Approved and Rejected requests can switch between either status.
 - Only Approved requests can become Completed.
-- Completed requests remain final.
+- Completed requests can return to Approved by undoing completion.
 - Retain version-based concurrency protection and synchronization.
 
 
@@ -317,3 +316,24 @@ These rules supersede previous irreversible status transition rules.
 - Approval and rejection remain disabled until completion is undone.
 - All status changes retain concurrency protection and synchronization.
 - This supersedes the previous irreversible completion rule.
+
+## Final Recycle Bin and Interface Rules
+
+These rules supersede conflicting earlier removal and interface requirements.
+
+- Professors may trash requests of any status.
+- Existing student removal restrictions remain unchanged.
+- Only professors may restore unexpired requests.
+- Trash and Restore actions execute without confirmation dialogs.
+- Retention is calculated independently for each deleted request.
+- Expired requests cannot be restored.
+- Scheduled cleanup runs every 15 minutes.
+- Restoration preserves the original consultation record.
+- Recycle Bin displays removal source and remaining retention.
+- Purpose labels use title case without altering stored values.
+- Global search includes partial matches across consultation information.
+- Tables use balanced column widths and multiline text wrapping.
+- Background synchronization avoids unnecessary loading animations.
+- Refresh is positioned directly below Clear Filters.
+
+Institutional authorization and student identity safeguards remain required before actual institutional use.

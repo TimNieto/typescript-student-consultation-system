@@ -23,6 +23,8 @@ type Consultation = {
   createdAt: string
   updatedAt: string
   version: number
+  deletedAt: number | null
+  deletedBy: 'Student' | 'Professor' | null
 }
 
 const STATUSES = [
@@ -65,7 +67,9 @@ export default function AdminDashboardPage() {
     useState<Administrator | null>(null)
 
   const [requests, setRequests] = useState<Consultation[]>([])
+  const [currentTime, setCurrentTime] = useState(0)
   const [filter, setFilter] = useState('All')
+  const [showTrash, setShowTrash] = useState(false)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [programs, setPrograms] = useState<string[]>([])
@@ -118,6 +122,7 @@ export default function AdminDashboardPage() {
           hasNext: boolean
         }>(
           'requests?' + new URLSearchParams({
+            trash: showTrash ? '1' : '0',
             status: filter,
             page: String(page),
             q: search,
@@ -128,6 +133,7 @@ export default function AdminDashboardPage() {
 
         if (signal.aborted) return
 
+        setCurrentTime(Date.now() / 1000)
         setRequests(history.requests)
         setHasNext(history.hasNext)
         setSyncError('')
@@ -142,7 +148,7 @@ export default function AdminDashboardPage() {
           } else {
             try {
               const detail = await api<{ request: Consultation }>(
-                `requests/${selectedId}`, { signal }
+                `requests/${selectedId}?trash=${showTrash ? 1 : 0}`, { signal }
               )
 
               if (!signal.aborted) {
@@ -183,7 +189,7 @@ export default function AdminDashboardPage() {
         if (!signal.aborted) setLoading(false)
       }
     }, true, search ? 60000 : 15000)
-  }, [navigate, filter, page, revision, busy, selectedId, search, filters])
+  }, [navigate, filter, page, revision, busy, selectedId, search, filters, showTrash])
 
   useEffect(() => {
     const next = searchInput.trim()
@@ -207,7 +213,7 @@ export default function AdminDashboardPage() {
     return startVisiblePolling(async signal => {
       try {
         const data = await api<{ programs: string[] }>(
-          'requests/options', { signal }
+          `requests/options?trash=${showTrash ? 1 : 0}`, { signal }
         )
 
         if (!signal.aborted) {
@@ -224,7 +230,7 @@ export default function AdminDashboardPage() {
         }
       }
     }, true, 60000)
-  }, [hasAdministrator, navigate, revision])
+  }, [hasAdministrator, navigate, revision, showTrash])
 
   function updateFilter(key: keyof typeof filters, value: string) {
     setLoading(true)
@@ -305,7 +311,64 @@ export default function AdminDashboardPage() {
   }
 
 
+  function remainingDays(item: Consultation) {
+    if (item.deletedAt === null) return 0
+
+    return Math.max(0, Math.ceil(
+      (item.deletedAt + 30 * 86400 - currentTime) / 86400
+    ))
+  }
+
+  async function moveRequest(item: Consultation, restore: boolean) {
+    if (busy || loading) return
+
+
+
+    setBusy(true)
+    setError('')
+    setMessage('')
+
+    try {
+      await api(`requests/${item.id}/${restore ? 'restore' : 'trash'}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          version: item.version,
+          confirmStudentRemoval:
+            restore && item.deletedBy === 'Student'
+        })
+      })
+
+      setRequests(current => current.filter(
+        row => row.id !== item.id
+      ))
+
+      setSelectedId(null)
+      setSelectedDetails(null)
+      setMessage(restore
+        ? 'Request restored.'
+        : 'Request moved to Recycle Bin.')
+
+      refresh()
+    } catch (err) {
+      handleError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function statusActions(item: Consultation) {
+    if (showTrash) {
+      return (
+        <button type="button"
+          className="secondary"
+          disabled={busy || loading}
+          onClick={() => moveRequest(item, true)}>
+          Restore
+        </button>
+      )
+    }
+
     const completed = item.status === 'Completed'
     const approved = item.status === 'Approved' || completed
     const rejected = item.status === 'Rejected'
@@ -348,6 +411,13 @@ export default function AdminDashboardPage() {
         >
           Complete
         </button>
+
+        <button type="button"
+          className="danger"
+          disabled={busy || loading}
+          onClick={() => moveRequest(item, false)}>
+          Trash
+        </button>
       </div>
     )
   }
@@ -385,7 +455,27 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="panel admin-panel">
-      <h2>Consultation Requests</h2>
+      <div className="section-heading">
+        <h2>{showTrash ? 'Recycle Bin' : 'Consultation Requests'}</h2>
+
+        <button type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={() => {
+            setRequests([])
+            setSelectedDetails(null)
+            clearFilters()
+            setShowTrash(!showTrash)
+          }}>
+          {showTrash ? 'Back to Requests' : 'Recycle Bin'}
+        </button>
+      </div>
+
+      {showTrash && (
+        <p className="muted">
+          Each request is permanently deleted 30 days after removal.
+        </p>
+      )}
       <label className="global-search">
         Search Consultations
         <input
@@ -430,9 +520,9 @@ export default function AdminDashboardPage() {
           Purpose
           <select value={filters.purpose}
             onChange={event => updateFilter('purpose', event.target.value)}>
-            <option value="">All purposes</option>
+            <option value="">All Purposes</option>
             {CONSULTATION_PURPOSES.map(purpose => (
-              <option key={purpose} value={purpose}>{purpose}</option>
+              <option key={purpose} value={purpose}>{purpose.replace(/\b\w/g, c => c.toUpperCase())}</option>
             ))}
           </select>
         </label>
@@ -473,6 +563,7 @@ export default function AdminDashboardPage() {
         </select>
       </label>
 
+      <div className="filter-actions">
       <button type="button" className="secondary"
         onClick={clearFilters} disabled={busy}>
         Clear Filters
@@ -488,17 +579,18 @@ export default function AdminDashboardPage() {
         Refresh
       </button>
       </div>
+      </div>
 
       {error && <p role="alert">{error}</p>}
       {syncError && <p role="alert">{syncError}</p>}
       {message && <p role="status">{message}</p>}
-      {loading && <p>Loading requests...</p>}
 
-      {!loading && requests.length === 0 && (
+
+      {!showTrash && !loading && requests.length === 0 && (
         <p>No consultation requests found.</p>
       )}
 
-      <div className="table-container">
+      <div className="table-container" aria-busy={loading}>
         <table className="requests-table">
           <thead>
             <tr>
@@ -511,6 +603,8 @@ export default function AdminDashboardPage() {
               <th>Concerns</th>
               <th>Date and Time Submitted</th>
               <th>Status</th>
+              {showTrash && <th>Removed By</th>}
+              {showTrash && <th>Retention Remaining</th>}
               <th>Actions</th>
             </tr>
           </thead>
@@ -523,7 +617,7 @@ export default function AdminDashboardPage() {
                 <td>{item.fullName}</td>
                 <td>{item.degreeProgram}</td>
                 <td>{item.yearLevel ?? 'Not specified'}</td>
-                <td>{item.purpose}</td>
+                <td>{item.purpose.replace(/\b\w/g, c => c.toUpperCase())}</td>
                 <td className="concern-preview">
                   {item.concerns.length === 0
                     ? 'None'
@@ -538,6 +632,21 @@ export default function AdminDashboardPage() {
                     {item.status}
                   </span>
                 </td>
+                {showTrash && (
+                  <td>{item.deletedBy}</td>
+                )}
+                {showTrash && (
+                  <td>
+                    {remainingDays(item)} day(s)
+                    {item.deletedAt !== null && (
+                      <p className="muted">
+                        Expires: {formatDate(new Date(
+                          (item.deletedAt + 30 * 86400) * 1000
+                        ).toISOString())}
+                      </p>
+                    )}
+                  </td>
+                )}
                 <td>
                   <button
                     onClick={() => setSelectedId(item.id)}
@@ -558,6 +667,7 @@ export default function AdminDashboardPage() {
       <p>Page {page}</p>
 
       <button
+        data-available={page > 1}
         disabled={page === 1 || busy || loading}
         onClick={() => {
           setLoading(true)
@@ -568,6 +678,7 @@ export default function AdminDashboardPage() {
       </button>
 
       <button
+        data-available={hasNext}
         disabled={!hasNext || busy || loading}
         onClick={() => {
           setLoading(true)
@@ -588,7 +699,7 @@ export default function AdminDashboardPage() {
           <p><strong>Student Number:</strong> {selected.studentNumber}</p>
           <p><strong>Degree Program:</strong> {selected.degreeProgram}</p>
           <p><strong>Year Level:</strong> {selected.yearLevel ?? 'Not specified'}</p>
-          <p><strong>Purpose:</strong> {selected.purpose}</p>
+          <p><strong>Purpose:</strong> {selected.purpose.replace(/\b\w/g, c => c.toUpperCase())}</p>
           <p>
             <strong>Status:</strong>{' '}
             <span className={'status-pill status-' +
@@ -597,6 +708,13 @@ export default function AdminDashboardPage() {
             </span>
           </p>
           <p><strong>Submitted:</strong> {formatDate(selected.createdAt)}</p>
+
+          {showTrash && (
+            <>
+              <p><strong>Removed by:</strong> {selected.deletedBy}</p>
+              <p><strong>Remaining retention:</strong> {remainingDays(selected)} day(s)</p>
+            </>
+          )}
 
           <h3>Concern Details</h3>
 
@@ -620,7 +738,3 @@ export default function AdminDashboardPage() {
     </section>
   )
 }
-
-
-
-

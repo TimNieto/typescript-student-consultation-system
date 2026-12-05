@@ -1,0 +1,262 @@
+# Student Consultation Management System
+
+A TypeScript-based student consultation management system with a React frontend, Cloudflare Workers backend, and SQLite database storage through Cloudflare D1.
+
+This project demonstrates full-stack web development, REST API design, session management, database operations, input validation, automatic synchronization, and concurrent update handling.
+
+## Features
+
+- Passwordless student identification
+- Student consultation history
+- Consultation submission, editing, and removal
+- Sequential consultation identifiers
+- Professor authentication and session management
+- Centralized consultation management dashboard
+- Consultation approval, rejection, and completion
+- Reversible consultation status updates
+- Global multi-keyword search
+- Combined filters and pagination
+- Automatic consultation status synchronization
+- Frontend and backend input validation
+- Version-based concurrency protection
+- Responsive desktop and mobile interface
+
+## Technologies Used
+
+- TypeScript
+- React
+- React Router
+- HTML and CSS
+- Vite
+- Cloudflare Workers
+- Cloudflare D1
+- SQLite
+- Web Crypto API
+- Wrangler
+- Node.js
+- Oxlint
+- Git and GitHub
+
+## Project Structure
+
+```text
+typescript-student-consultation-system/
+|-- assets/
+|   |-- sample-output.png
+|   |-- sample-output2.png
+|   |-- sample-output3.png
+|   `-- sample-output4.png
+|-- migrations/
+|   |-- 0001_initial_schema.sql
+|   |-- 0002_sequential_consultation_ids.sql
+|   `-- 0003_consultation_search.sql
+|-- scripts/
+|   |-- backfill-search.mjs
+|   `-- provision-admin.mjs
+|-- shared/
+|   |-- search.ts
+|   `-- validation.ts
+|-- src/
+|   |-- lib/
+|   |   `-- polling.ts
+|   |-- pages/
+|   |   |-- AdminDashboardPage.tsx
+|   |   |-- AdminLoginPage.tsx
+|   |   |-- StudentDashboardPage.tsx
+|   |   `-- StudentEntryPage.tsx
+|   |-- App.module.css
+|   |-- App.tsx
+|   |-- index.css
+|   `-- main.tsx
+|-- worker/
+|   |-- admin-consultations.ts
+|   |-- admin.ts
+|   |-- consultations.ts
+|   |-- index.ts
+|   `-- student.ts
+|-- .dev.vars.example
+|-- .gitignore
+|-- .oxlintrc.json
+|-- AGENTS.md
+|-- DEVELOPMENT_PROGRESS.md
+|-- PROJECT_SPEC.md
+|-- README.md
+|-- index.html
+|-- package-lock.json
+|-- package.json
+|-- tsconfig.app.json
+|-- tsconfig.json
+|-- tsconfig.node.json
+|-- tsconfig.worker.json
+|-- vite.config.ts
+|-- worker-configuration.d.ts
+`-- wrangler.jsonc
+```
+
+## How to Run
+
+### Prerequisites
+
+- Node.js 24.x
+- npm
+- Git
+
+### Windows PowerShell
+
+1. Clone the repository:
+
+```powershell
+git clone https://github.com/TimNieto/typescript-student-consultation-system.git
+```
+
+2. Go to the project folder:
+
+```powershell
+cd typescript-student-consultation-system
+```
+
+3. Install dependencies:
+
+```powershell
+npm.cmd ci
+```
+
+4. Generate local environment secrets:
+
+```powershell
+if (!(Test-Path .dev.vars)) {
+    $secret = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+    $pepper = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+
+    @(
+        'APP_ENV=development'
+        "STUDENT_SESSION_SECRET=$secret"
+        "ADMIN_PASSWORD_PEPPER=$pepper"
+    ) | Set-Content .dev.vars -Encoding ascii
+}
+```
+
+5. Generate Cloudflare types and initialize the local database:
+
+```powershell
+npm.cmd run cf-typegen
+npm.cmd run db:migrate
+```
+
+6. Create the local professor account:
+
+```powershell
+node --env-file=.dev.vars scripts/provision-admin.mjs
+```
+
+Save the generated credentials privately. Running this command again resets the local professor credentials.
+
+7. Start the development server:
+
+```powershell
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+8. Open the website:
+
+```text
+http://127.0.0.1:5173/
+```
+
+### Available Pages
+
+| Page | Route |
+|---|---|
+| Student Identification | / |
+| Student Dashboard | /student |
+| Professor Login | /admin/login |
+| Professor Dashboard | /admin |
+
+## Sample Output
+
+### Student Identification
+
+![Student Identification](assets/sample-output.png)
+
+### Student Dashboard
+
+![Student Dashboard](assets/sample-output2.png)
+
+### Professor Login
+
+![Professor Login](assets/sample-output3.png)
+
+### Professor Dashboard
+
+![Professor Dashboard](assets/sample-output4.png)
+
+## Database Notes
+
+The application uses Cloudflare D1, a SQLite-based database.
+
+The database contains four application tables:
+
+- students
+- consultations
+- administrators
+- admin_sessions
+
+Database migrations initialize the schema, introduce sequential consultation identifiers, and support normalized consultation search.
+
+Local database files, environment secrets, and generated build files are excluded from Git.
+
+## Concepts Used
+
+- Full-stack web development
+- REST API architecture
+- CRUD operations
+- Relational database design
+- Prepared SQL statements
+- Password hashing
+- Cookie-based session management
+- Shared input validation
+- Unicode-normalized database search
+- Automatic polling
+- Optimistic concurrency control
+- Responsive web design
+
+## Testing
+
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd run db:check
+```
+
+Manual functional testing covers student and professor workflows, validation, search, filtering, synchronization, and responsiveness.
+
+## Security and Privacy
+
+Student identification using a name and student number does not independently verify a student's identity.
+
+Use fictional information during development and demonstrations. Institutional authorization and appropriate privacy safeguards are required before processing real student information.
+
+Never commit credentials, environment secrets, or private records.
+
+## Future Improvements
+
+- Institution-backed student identity verification
+- Improved account recovery and credential management
+- Consultation reporting and export functionality
+- Additional accessibility improvements
+- Search optimization as database usage grows
+
+## Documentation
+
+- PROJECT_SPEC.md - Project requirements
+- AGENTS.md - Development instructions
+- DEVELOPMENT_PROGRESS.md - Development milestones
+
+## License
+
+All rights are reserved. Permission from the author is required to reuse, modify, or distribute the project.
+
+## Author
+
+Created by Tim Nieto.

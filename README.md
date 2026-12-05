@@ -48,60 +48,59 @@ This project demonstrates full-stack web development, REST API design, session m
 
 ```text
 typescript-student-consultation-system/
-|-- assets/
-|   |-- sample-output.png
-|   |-- sample-output2.png
-|   |-- sample-output3.png
-|   |-- sample-output4.png
-|   `-- sample-output5.png
-|-- migrations/
-|   |-- 0001_initial_schema.sql
-|   |-- 0002_sequential_consultation_ids.sql
-|   |-- 0003_consultation_search.sql
-|   `-- 0004_consultation_recycle_bin.sql
-|-- scripts/
-|   |-- backfill-search.mjs
-|   |-- deploy-production.mjs
-|   `-- provision-admin.mjs
-|-- shared/
-|   |-- search.ts
-|   `-- validation.ts
-|-- src/
-|   |-- lib/
-|   |   `-- polling.ts
-|   |-- pages/
-|   |   |-- AdminDashboardPage.tsx
-|   |   |-- AdminLoginPage.tsx
-|   |   |-- StudentDashboardPage.tsx
-|   |   `-- StudentEntryPage.tsx
-|   |-- App.module.css
-|   |-- App.tsx
-|   |-- index.css
-|   `-- main.tsx
-|-- worker/
-|   |-- admin-consultations.ts
-|   |-- admin.ts
-|   |-- consultations.ts
-|   |-- index.ts
-|   |-- recycle-bin.ts
-|   `-- student.ts
-|-- .dev.vars.example
-|-- .gitignore
-|-- .oxlintrc.json
-|-- AGENTS.md
-|-- DEVELOPMENT_PROGRESS.md
-|-- PROJECT_SPEC.md
-|-- README.md
-|-- index.html
-|-- package-lock.json
-|-- package.json
-|-- tsconfig.app.json
-|-- tsconfig.json
-|-- tsconfig.node.json
-|-- tsconfig.worker.json
-|-- vite.config.ts
-|-- worker-configuration.d.ts
-`-- wrangler.jsonc
+├── assets/
+│   ├── sample-output.png
+│   ├── sample-output2.png
+│   ├── sample-output3.png
+│   └── sample-output4.png
+├── migrations/
+│   ├── 0001_initial_schema.sql
+│   ├── 0002_sequential_consultation_ids.sql
+│   ├── 0003_consultation_search.sql
+│   └── 0004_consultation_recycle_bin.sql
+├── scripts/
+│   ├── backfill-search.mjs
+│   ├── deploy-production.mjs
+│   └── provision-admin.mjs
+├── shared/
+│   ├── search.ts
+│   └── validation.ts
+├── src/
+│   ├── lib/
+│   │   └── polling.ts
+│   ├── pages/
+│   │   ├── AdminDashboardPage.tsx
+│   │   ├── AdminLoginPage.tsx
+│   │   ├── StudentDashboardPage.tsx
+│   │   └── StudentEntryPage.tsx
+│   ├── App.module.css
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── worker/
+│   ├── admin-consultations.ts
+│   ├── admin.ts
+│   ├── consultations.ts
+│   ├── index.ts
+│   ├── recycle-bin.ts
+│   └── student.ts
+├── .dev.vars.example
+├── .gitignore
+├── .oxlintrc.json
+├── AGENTS.md
+├── DEVELOPMENT_PROGRESS.md
+├── PROJECT_SPEC.md
+├── README.md
+├── index.html
+├── package-lock.json
+├── package.json
+├── tsconfig.app.json
+├── tsconfig.json
+├── tsconfig.node.json
+├── tsconfig.worker.json
+├── vite.config.ts
+├── worker-configuration.d.ts
+└── wrangler.jsonc
 ```
 
 ## How to Run
@@ -200,10 +199,6 @@ http://127.0.0.1:5173/
 ### Professor Dashboard
 
 ![Professor Dashboard](assets/sample-output4.png)
-
-### Recycle Bin
-
-![Recycle Bin](assets/sample-output5.png)
 
 ## Database Notes
 
@@ -311,7 +306,9 @@ institutional authorization and privacy safeguards are in place.
 
 ## License
 
-All rights are reserved. Permission from the author is required to reuse, modify, or distribute the project.
+This project is for educational and portfolio purposes only. All rights are reserved.
+
+You may view the source code, but you may not copy, modify, distribute, or use this code without permission from the author.
 
 ## Author
 

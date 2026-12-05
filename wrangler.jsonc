@@ -18,5 +18,20 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
       "remote": false
     }
-  ]
+  ],
+  "env": {
+    "production": {
+      "vars": {
+        "APP_ENV": "production"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "student-consultation-production",
+          "database_id": "ca5241ea-df70-4687-931d-b0d53f9f1be8",
+          "remote": false
+        }
+      ]
+    }
+  }
 }

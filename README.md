@@ -239,6 +239,32 @@ Use fictional information during development and demonstrations. Institutional a
 
 Never commit credentials, environment secrets, or private records.
 
+## Live Website
+
+Student Portal:
+https://student-consultation-system-production.timnieto.workers.dev/
+
+Professor Portal:
+https://student-consultation-system-production.timnieto.workers.dev/admin/login
+
+## Deployment
+
+The application is hosted on Cloudflare Workers with Cloudflare D1.
+
+Local and production environments use separate databases.
+
+To deploy an authorized production update:
+
+```powershell
+npm.cmd run deploy
+```
+
+Production credentials and environment secrets are configured
+privately and are not included in this repository.
+
+The deployed system is for fictional-data testing until
+institutional authorization and privacy safeguards are in place.
+
 ## Future Improvements
 
 - Institution-backed student identity verification

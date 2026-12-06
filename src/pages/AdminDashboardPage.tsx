@@ -586,9 +586,7 @@ export default function AdminDashboardPage() {
       {message && <p role="status">{message}</p>}
 
 
-      {!showTrash && !loading && requests.length === 0 && (
-        <p>No consultation requests found.</p>
-      )}
+      
 
       <div className="table-container" aria-busy={loading}>
         <table className="requests-table">
